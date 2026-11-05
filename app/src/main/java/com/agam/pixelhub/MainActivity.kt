@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
+import com.agam.pixelhub.alarm.AlarmRingActivity
+import com.agam.pixelhub.alarm.AlarmRingService
 import com.agam.pixelhub.ui.PixelHubRoot
 import com.agam.pixelhub.ui.Tab
 import com.agam.pixelhub.ui.theme.PixelHubTheme
@@ -27,8 +29,25 @@ class MainActivity : ComponentActivity() {
             val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED
             if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            // Rotation, a dark-mode switch or a font change recreates the activity; stay on the same page.
+            tabNamed(savedInstanceState.getString(EXTRA_TAB))?.let { tab.value = it }
         }
         setContent { PixelHubTheme { PixelHubRoot(tab) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // An alarm still ringing whose notification was dismissed (or never shown, if notifications
+        // are off) would otherwise have no Stop button anywhere: bring its ring screen up.
+        if (AlarmRingService.state.value != null) {
+            startActivity(Intent(this, AlarmRingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(EXTRA_TAB, tab.value.name)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -36,8 +55,9 @@ class MainActivity : ComponentActivity() {
         tabFrom(intent)?.let { tab.value = it }
     }
 
-    private fun tabFrom(intent: Intent?): Tab? =
-        intent?.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } }
+    private fun tabFrom(intent: Intent?): Tab? = tabNamed(intent?.getStringExtra(EXTRA_TAB))
+
+    private fun tabNamed(name: String?): Tab? = name?.let { n -> Tab.entries.firstOrNull { it.name == n } }
 
     companion object {
         const val EXTRA_TAB = "com.agam.pixelhub.extra.TAB"
