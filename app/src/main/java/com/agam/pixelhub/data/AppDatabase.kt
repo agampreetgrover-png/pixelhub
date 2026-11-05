@@ -16,8 +16,11 @@ class Converters {
 }
 
 @Database(
-    entities = [Reminder::class, Alarm::class, AppShortcut::class, HealthNudge::class, Expense::class, Budget::class],
-    version = 4,
+    entities = [
+        Reminder::class, Alarm::class, AppShortcut::class, HealthNudge::class, Expense::class, Budget::class,
+        Person::class, LedgerRecord::class,
+    ],
+    version = 6,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -28,6 +31,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun healthNudgeDao(): HealthNudgeDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun budgetDao(): BudgetDao
+    abstract fun peopleDao(): PeopleDao
+    abstract fun ledgerDao(): LedgerDao
 
     companion object {
         /** v2 adds health nudges and calendar sync. Existing reminders, alarms and shortcuts are kept. */
@@ -74,9 +79,52 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v5 folds Groceries into Food. Entries move over; a Groceries budget is added to the
+         * Food budget, or becomes it when there was none.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE `expenses` SET `category` = 'FOOD' WHERE `category` = 'GROCERIES'")
+                db.execSQL(
+                    "UPDATE `budgets` SET `limitPaise` = `limitPaise` + " +
+                        "COALESCE((SELECT `limitPaise` FROM `budgets` WHERE `key` = 'GROCERIES'), 0) " +
+                        "WHERE `key` = 'FOOD'",
+                )
+                db.execSQL(
+                    "UPDATE `budgets` SET `key` = 'FOOD' WHERE `key` = 'GROCERIES' " +
+                        "AND NOT EXISTS (SELECT 1 FROM `budgets` WHERE `key` = 'FOOD')",
+                )
+                db.execSQL("DELETE FROM `budgets` WHERE `key` = 'GROCERIES'")
+            }
+        }
+
+        /** v6 adds the people ledger (who owes whom). Nothing existing changes. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `people` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`nameKey` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_people_nameKey` ON `people` (`nameKey`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `ledger_entries` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`personId` INTEGER NOT NULL, " +
+                        "`amountPaise` INTEGER NOT NULL, " +
+                        "`note` TEXT NOT NULL, " +
+                        "`at` INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_ledger_entries_personId` ON `ledger_entries` (`personId`)")
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "pixelhub.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }
