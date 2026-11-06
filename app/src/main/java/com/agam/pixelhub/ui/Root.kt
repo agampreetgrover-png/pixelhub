@@ -26,6 +26,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,7 +47,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Assistant
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
@@ -55,7 +56,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Assistant
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
@@ -72,6 +73,9 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
@@ -120,7 +124,7 @@ enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: Image
     HOME("Home", Icons.Outlined.Home, Icons.Filled.Home),
     REMINDERS("Reminders", Icons.Outlined.Notifications, Icons.Filled.Notifications),
     ALARMS("Alarms", Icons.Outlined.Alarm, Icons.Filled.Alarm),
-    ASSISTANT("Assistant", Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
+    ASSISTANT("Assistant", Icons.Outlined.Assistant, Icons.Filled.Assistant),
     SETTINGS("Settings", Icons.Outlined.Settings, Icons.Filled.Settings),
     HEALTH("Health", Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite),
     EXPENSES("Money", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet),
@@ -137,8 +141,8 @@ private val Tab.isLayer get() = this !in BarTabs
 /** Bar 58dp, plus 12dp above and below it. The system navigation bar is added by each screen. */
 private val NavBarSpace = 82.dp
 
-/** Home also carries the assistant bar above the tab bar. */
-private val HomeBarSpace = NavBarSpace + AssistantBarHeight + 10.dp
+/** Home also carries the assistant button above the tab bar. */
+private val HomeBarSpace = NavBarSpace + AssistantButtonSize + 10.dp
 
 @Composable
 fun PixelHubRoot(tabState: MutableState<Tab>) {
@@ -147,14 +151,17 @@ fun PixelHubRoot(tabState: MutableState<Tab>) {
     val assistant: AssistantViewModel = viewModel()
     val reduced = LocalReducedMotion.current
     // Pages opened from a page above the tabs go back to it (Assistant -> Settings -> Health,
-    // back, back). Leaving from a bar tab starts over, so back from a bar tab goes Home.
+    // back, back), and so do pages opened from a bar tab (Money -> People, back). Moving between
+    // bar tabs starts over, so back from a bar tab goes Home.
     val stack = rememberSaveable(saver = TabStackSaver) { mutableStateListOf<String>() }
     // The tab this code last moved to; anything else means the activity switched tabs itself
     // (a notification tap), which starts a fresh trail.
     var navigated by rememberSaveable { mutableStateOf(tab.name) }
     fun go(to: Tab) {
         if (to == tab) return
-        if (tab.isLayer) stack.add(tab.name) else stack.clear()
+        // Into a page above the tabs, remember where it was opened from (Money -> People, back,
+        // is Money again). Bar tab to bar tab starts over, so the trail stays short.
+        if (tab.isLayer || to.isLayer) stack.add(tab.name) else stack.clear()
         tab = to
         navigated = to.name
     }
@@ -236,9 +243,13 @@ fun PixelHubRoot(tabState: MutableState<Tab>) {
               }
             }
         }
-        // The assistant bar (Home only) above the tab bar. While typing, the tab bar steps
-        // aside and the assistant bar rides on top of the keyboard.
+        // The assistant button (Home only) above the tab bar. While typing, the tab bar steps
+        // aside so the keyboard has the room.
         val typing = WindowInsets.isImeVisible
+        // The tab bar's measured width, so the assistant button lines up with its right end; the
+        // last width is kept while the tab bar is hidden.
+        var barWidth by remember { mutableIntStateOf(0) }
+        val density = LocalDensity.current
         Column(
             Modifier.align(Alignment.BottomCenter).imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -248,15 +259,15 @@ fun PixelHubRoot(tabState: MutableState<Tab>) {
                 enter = if (reduced) fadeIn(tween(150)) else slideInVertically(tween(320, easing = Motion.EaseOut)) { it } + fadeIn(),
                 exit = if (reduced) fadeOut(tween(100)) else slideOutVertically(tween(200, easing = Motion.EaseOut)) { it } + fadeOut(tween(150)),
             ) {
-                // Keeps a half-typed question while you visit another page.
-                pages.SaveableStateProvider("assistant_bar") {
-                    AssistantBar(
-                        onSubmit = { text ->
-                            assistant.send(text)
-                            go(Tab.ASSISTANT)
-                        },
-                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp),
-                    )
+                // A row as wide as the tab bar, with the button at its right end.
+                Box(
+                    (
+                        if (barWidth > 0) Modifier.width(with(density) { barWidth.toDp() })
+                        else Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    ).padding(bottom = 10.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    AssistantButton(onClick = { go(Tab.ASSISTANT) })
                 }
             }
             AnimatedVisibility(
@@ -264,7 +275,7 @@ fun PixelHubRoot(tabState: MutableState<Tab>) {
                 enter = if (reduced) fadeIn(tween(150)) else slideInVertically(tween(320, easing = Motion.EaseOut)) { it * 2 } + fadeIn(),
                 exit = if (reduced) fadeOut(tween(100)) else slideOutVertically(tween(200, easing = Motion.EaseOut)) { it * 2 } + fadeOut(tween(150)),
             ) {
-                TabBar(selected = tab, onSelect = { go(it) })
+                TabBar(selected = tab, onSelect = { go(it) }, onWidth = { barWidth = it })
             }
         }
     }
@@ -321,6 +332,8 @@ private fun NavDrawer(selected: Tab, badges: Map<Tab, Int>, drawerOpen: Boolean,
                 modifier = Modifier.padding(start = 28.dp, top = 20.dp, bottom = 8.dp),
             )
             DrawerMore.forEach { Item(it) }
+            Spacer(Modifier.height(12.dp))
+            QuickNotesSection(drawerOpen = drawerOpen)
         }
     }
 }
@@ -334,8 +347,6 @@ private fun tabTransition(from: Tab, to: Tab, reduced: Boolean): ContentTransfor
     if (to.isLayer && !from.isLayer) {
         return (slideInVertically(tween(300, easing = Motion.Drawer)) { it / 5 } + fadeIn(tween(220)) +
             scaleIn(tween(300, easing = Motion.Drawer), initialScale = 0.98f)) togetherWith
-            Spacer(Modifier.height(12.dp))
-            QuickNotesSection(drawerOpen = drawerOpen)
             (fadeOut(tween(180)) + scaleOut(tween(300), targetScale = 0.96f))
     }
     if (from.isLayer) {
@@ -354,7 +365,7 @@ private fun tabTransition(from: Tab, to: Tab, reduced: Boolean): ContentTransfor
  * pill with its name; the others stay as dark discs.
  */
 @Composable
-private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, onWidth: (Int) -> Unit) {
     val c = Hub.colors
     val haptics = LocalHapticFeedback.current
     val reduced = LocalReducedMotion.current
@@ -364,6 +375,8 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
             // Never wider than the screen: at large font sizes the selected label shortens instead
             // of pushing the last tab out of the pill.
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            // The pill's own width, outside margins excluded; the assistant button aligns to it.
+            .onSizeChanged { onWidth(it.width) }
             .clip(CircleShape)
             .background(c.chrome)
             .padding(6.dp)
