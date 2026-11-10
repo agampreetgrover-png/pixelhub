@@ -96,16 +96,29 @@ interface BudgetDao {
 
 @Dao
 interface NoteDao {
-    /** Open notes first, newest first within each. */
-    @Query("SELECT * FROM notes ORDER BY done ASC, createdAt DESC, id DESC")
+    /** Pinned first, then last edited first. */
+    @Query("SELECT * FROM notes ORDER BY pinned DESC, updatedAt DESC, id DESC")
     fun observeAll(): Flow<List<Note>>
 
+    @Query("SELECT * FROM notes WHERE id = :id")
+    suspend fun get(id: Long): Note?
+
     @Insert suspend fun insert(note: Note): Long
-    @Update suspend fun update(note: Note)
     @Delete suspend fun delete(note: Note)
 
-    @Query("DELETE FROM notes WHERE done = 1")
-    suspend fun deleteDone()
+    @Query("UPDATE notes SET title = :title, text = :text, updatedAt = :at WHERE id = :id")
+    suspend fun edit(id: Long, title: String, text: String, at: Long)
+
+    /** Leaves the edit time alone: pinning isn't an edit. */
+    @Query("UPDATE notes SET pinned = :pinned WHERE id = :id")
+    suspend fun setPinned(id: Long, pinned: Boolean)
+
+    /** Leaves the edit time alone, like pinning. */
+    @Query("UPDATE notes SET color = :color WHERE id = :id")
+    suspend fun setColor(id: Long, color: Int)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }
 
 @Dao
