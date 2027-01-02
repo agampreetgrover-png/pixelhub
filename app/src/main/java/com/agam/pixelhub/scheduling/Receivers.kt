@@ -55,6 +55,7 @@ class TriggerReceiver : BroadcastReceiver() {
                     }
                 }
                 Scheduler.ACTION_MONTHLY_REPORT -> c.onMonthlyReport()
+                Scheduler.ACTION_UNIVERSITY_REFRESH -> c.university.onRefreshDue()
                 Scheduler.ACTION_HEALTH_NUDGE ->
                     c.healthNudges.onFired(id)?.let { nudge ->
                         when (val check = c.health.check(nudge)) {

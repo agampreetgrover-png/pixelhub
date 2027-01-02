@@ -10,6 +10,10 @@
     would look missed, switching one-time alarms off.
   - calendar_pending.xml: calendar event ids queued for deletion. Ids are per-device; replayed
     on a new phone they would delete other PixelHub events there.
+  - university.json (and the .tmp it is written through): the timetable and attendance read from
+    Amizone. A new phone reads its own.
+  - amizone.xml: the Amizone ID and the encrypted password. Its key never leaves this phone.
+  - app_webview: the WebView's cookies and page storage, which hold the Amizone session.
 -->
 <data-extraction-rules>
     <cloud-backup>
@@ -18,6 +22,10 @@
         <exclude domain="sharedpref" path="snoozes.xml" />
         <exclude domain="sharedpref" path="alarm_times.xml" />
         <exclude domain="sharedpref" path="calendar_pending.xml" />
+        <exclude domain="file" path="university.json" />
+        <exclude domain="file" path="university.json.tmp" />
+        <exclude domain="sharedpref" path="amizone.xml" />
+        <exclude domain="root" path="app_webview" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="assistant_log.json" />
@@ -25,5 +33,9 @@
         <exclude domain="sharedpref" path="snoozes.xml" />
         <exclude domain="sharedpref" path="alarm_times.xml" />
         <exclude domain="sharedpref" path="calendar_pending.xml" />
+        <exclude domain="file" path="university.json" />
+        <exclude domain="file" path="university.json.tmp" />
+        <exclude domain="sharedpref" path="amizone.xml" />
+        <exclude domain="root" path="app_webview" />
     </device-transfer>
 </data-extraction-rules>

@@ -105,7 +105,7 @@ private fun PrivacyPage(onClose: () -> Unit) {
             Part(
                 stagger, 3,
                 "What it never does",
-                "PixelHub never writes health data. Nothing is uploaded or shared, and PixelHub has no internet access.",
+                "PixelHub never writes health data. Nothing is uploaded or shared: PixelHub only goes online for Amizone, if you connect it.",
             )
 
             Column(

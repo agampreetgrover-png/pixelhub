@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.health.connect.client)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.jsoup)
 
     testImplementation(libs.junit)
 }

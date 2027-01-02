@@ -23,6 +23,8 @@ import com.agam.pixelhub.expenses.ReportMath
 import com.agam.pixelhub.launcher.InstalledApps
 import com.agam.pixelhub.ledger.LedgerRepository
 import com.agam.pixelhub.scheduling.Scheduler
+import com.agam.pixelhub.university.UniversityRepository
+import com.agam.pixelhub.university.UniversityStore
 import com.agam.pixelhub.widget.WidgetSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +72,13 @@ class AppContainer(context: Context) {
     /** Quick notes, in the drawer. */
     val notes = NotesRepository(db.noteDao())
 
+    /** Timetable and attendance from Amizone, once connected in Settings. */
+    val university = UniversityRepository(
+        appContext, appScope, UniversityStore(File(appContext.filesDir, "university.json")),
+        arm = { scheduler.scheduleUniversityRefresh(it) },
+        disarm = { scheduler.cancelUniversityRefresh() },
+    )
+
     /** Every assistant request and how the rules handled it, shown in Settings. */
     val assistantLog = AssistantLog(File(appContext.filesDir, "assistant_log.json"), appScope)
 
@@ -82,10 +91,11 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Puts every alarm, snooze, nudge and reminder back into AlarmManager, which forgets them on
-     * reboot, force-stop and restore. Safe to repeat: each one replaces its own PendingIntent.
-     * Reminders missed in the meantime are shown now. [lostTriggers] false (a clock or time-zone
-     * change): AlarmManager kept its triggers and delivers overdue ones itself.
+     * Puts every alarm, snooze, nudge and reminder, and the next Amizone refresh, back into
+     * AlarmManager, which forgets them on reboot, force-stop and restore. Safe to repeat: each one
+     * replaces its own PendingIntent. Reminders missed in the meantime are shown now, and a missed
+     * refresh runs once. [lostTriggers] false (a clock or time-zone change): AlarmManager kept its
+     * triggers and delivers overdue ones itself.
      */
     suspend fun rearmAll(lostTriggers: Boolean = true) {
         scheduler.restoreSnoozes()
@@ -104,6 +114,8 @@ class AppContainer(context: Context) {
         scheduleMonthlyReport()
         // Calendar events left behind while calendar access was off.
         reminders.retryCalendarCleanup()
+        // Last, so a failure here can't keep the alarms and reminders above from being re-armed.
+        university.rearm()
     }
 
     /** A month whose report the Money page should open (from the report notification); the page clears it. */

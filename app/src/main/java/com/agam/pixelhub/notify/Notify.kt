@@ -27,6 +27,7 @@ import com.agam.pixelhub.scheduling.Scheduler
 import com.agam.pixelhub.scheduling.runAsync
 import com.agam.pixelhub.ui.Fmt
 import com.agam.pixelhub.ui.Tab
+import com.agam.pixelhub.university.UniversityNotifier
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -63,6 +64,7 @@ object Channels {
                 description = "Last month's spending, on the 1st of each month"
             },
         )
+        UniversityNotifier.createChannel(context)
     }
 
     const val HEALTH = "health"
