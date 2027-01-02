@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Alarm
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -120,6 +122,7 @@ import com.agam.pixelhub.ui.notes.NotesScreen
 import com.agam.pixelhub.ui.settings.SettingsScreen
 import com.agam.pixelhub.ui.theme.Hub
 import com.agam.pixelhub.ui.theme.HubType
+import com.agam.pixelhub.ui.university.UniversityScreen
 
 /** Tab.name travels in MainActivity.EXTRA_TAB from notifications; keep the value names. */
 enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
@@ -133,6 +136,7 @@ enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: Image
     CALENDAR("Calendar", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
     PEOPLE("People", Icons.Outlined.People, Icons.Filled.People),
     NOTES("Notes", Icons.AutoMirrored.Outlined.StickyNote2, Icons.AutoMirrored.Filled.StickyNote2),
+    UNIVERSITY("University", Icons.Outlined.School, Icons.Filled.School),
 }
 
 /** The five places you work in day to day, in bar order. */
@@ -243,6 +247,11 @@ fun PixelHubRoot(tabState: MutableState<Tab>) {
                     Tab.PEOPLE -> PeopleScreen(onBack = { back() })
                     Tab.CALENDAR -> CalendarScreen(onBack = { back() })
                     Tab.NOTES -> NotesScreen(onBack = { back() })
+                    Tab.UNIVERSITY -> UniversityScreen(
+                        university = LocalContext.current.container.university,
+                        onBack = { back() },
+                        onOpenSettings = { go(Tab.SETTINGS) },
+                    )
                 }
               }
             }
@@ -287,7 +296,7 @@ fun PixelHubRoot(tabState: MutableState<Tab>) {
 }
 
 /** Drawer order: the everyday places first, then the pages that open above them. */
-private val DrawerMain = listOf(Tab.HOME, Tab.REMINDERS, Tab.ALARMS, Tab.EXPENSES, Tab.HEALTH, Tab.CALENDAR, Tab.NOTES)
+private val DrawerMain = listOf(Tab.HOME, Tab.REMINDERS, Tab.ALARMS, Tab.EXPENSES, Tab.HEALTH, Tab.CALENDAR, Tab.UNIVERSITY, Tab.NOTES)
 private val DrawerMore = listOf(Tab.ASSISTANT, Tab.SETTINGS)
 
 /** The left-side navigation drawer: every page in the app, the current one highlighted. */

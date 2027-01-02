@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import com.agam.pixelhub.container
 import com.agam.pixelhub.ui.BackButton
 import com.agam.pixelhub.ui.Gutter
 import com.agam.pixelhub.ui.ScreenScaffold
@@ -155,6 +156,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (Tab) -> Unit = {}) {
             item(key = "calendar_header") { GroupLabel("Calendar", Modifier.staggerIn(stagger, "calendar_header", 4)) }
             // The header and its card arrive together; below this the cascade stops.
             item(key = "calendar") { CalendarSyncSection(Modifier.staggerIn(stagger, "calendar", 4)) }
+
+            item(key = "university_header") { GroupLabel("University") }
+            item(key = "university") { UniversitySection(context.container.university) }
 
             item(key = "health_header") { GroupLabel("Health") }
             item(key = "health") {

@@ -142,6 +142,7 @@ import com.agam.pixelhub.ui.reminders.defaultReminderTime
 import com.agam.pixelhub.ui.settings.rememberSetupChecks
 import com.agam.pixelhub.ui.theme.Hub
 import com.agam.pixelhub.ui.theme.HubType
+import com.agam.pixelhub.ui.university.UniversityHomeCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -465,18 +466,26 @@ fun HomeScreen(onNavigate: (Tab) -> Unit, assistant: AssistantViewModel, onOpenM
                 modifier = Modifier.padding(horizontal = Gutter).padding(top = 14.dp).staggerIn(stagger, "calendar", 6),
             )
 
+            // The next class and overall attendance, from Amizone.
+            UniversityHomeCard(
+                university = app.university,
+                onOpen = { onNavigate(Tab.UNIVERSITY) },
+                onConnect = { onNavigate(Tab.SETTINGS) },
+                modifier = Modifier.padding(horizontal = Gutter).padding(top = 14.dp).staggerIn(stagger, "university", 7),
+            )
+
             // Money this month.
             SpendingCard(
                 summary = month,
                 onViewAll = { onNavigate(Tab.EXPENSES) },
                 onAdd = { editor = HomeEditor.NewExpense },
-                modifier = Modifier.padding(horizontal = Gutter).padding(top = 14.dp).staggerIn(stagger, "money", 7),
+                modifier = Modifier.padding(horizontal = Gutter).padding(top = 14.dp).staggerIn(stagger, "money", 8),
             )
 
             // Today's body.
             HealthHomeCard(
                 onOpen = { onNavigate(Tab.HEALTH) },
-                modifier = Modifier.padding(horizontal = Gutter).padding(top = 14.dp).staggerIn(stagger, "health", 8),
+                modifier = Modifier.padding(horizontal = Gutter).padding(top = 14.dp).staggerIn(stagger, "health", 9),
             )
 
             // Clear the floating tab bar and the system navigation bar.
